@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html><body>
+<h2>Syllable Split Test</h2>
+<pre id="output"></pre>
+<script>
+function splitSyllables(word) {
+  const clean = word.toLowerCase().replace(/[^a-z]/g, '');
+  if (clean.length <= 2) return [clean];
+  const isVowel = ch => 'aeiouy'.includes(ch);
+  const chars = clean.split('');
+  const pattern = chars.map(ch => isVowel(ch) ? 'V' : 'C');
+  const splits = [];
+  for (let i = 1; i < chars.length - 1; i++) {
+    if (pattern[i] === 'C' && pattern[i + 1] === 'C' && i > 0 && pattern[i - 1] === 'V') {
+      splits.push(i + 1); continue;
+    }
+    if (pattern[i] === 'C' && pattern[i - 1] === 'V' && i + 1 < chars.length && pattern[i + 1] === 'V') {
+      splits.push(i); continue;
+    }
+  }
+  for (let i = 1; i < chars.length - 2; i++) {
+    if (pattern[i] === 'C' && pattern[i+1] === 'C' && pattern[i+2] === 'C') {
+      const candidate = i + 2;
+      if (!splits.includes(candidate) && candidate < chars.length - 1) {
+        const nearby = splits.findIndex(s => Math.abs(s - candidate) <= 1);
+        if (nearby !== -1) splits[nearby] = candidate;
+      }
+    }
+  }
+  const uniqueSplits = [...new Set(splits)].sort((a, b) => a - b);
+  const syllables = [];
+  let start = 0;
+  for (const sp of uniqueSplits) {
+    if (sp > start && sp < chars.length) { syllables.push(clean.slice(start, sp)); start = sp; }
+  }
+  syllables.push(clean.slice(start));
+  const merged = [];
+  for (const syl of syllables) {
+    const hasVowel = syl.split('').some(ch => isVowel(ch));
+    if (!hasVowel && merged.length > 0) merged[merged.length - 1] += syl;
+    else merged.push(syl);
+  }
+  if (merged.length > 1) {
+    const last = merged[merged.length - 1];
+    if (last === 'e' || last === 'le' || last === 'ed') merged[merged.length - 2] += merged.pop();
+  }
+  if (merged.length > 1 && merged[0].length === 1) { merged[1] = merged[0] + merged[1]; merged.shift(); }
+  return merged.length ? merged : [clean];
+}
+
+const words = ['jumped','butterfly','amazing','sunflower','garden','robot','adventure',
+  'beautiful','enormous','crystal','discovered','incredible','communicate','underwater',
+  'neighbors','happy','running','swimming','purple','friendly','invited','mountain'];
+let out = '';
+words.forEach(w => out += w.padEnd(15) + ' → ' + splitSyllables(w).join(' · ') + '\n');
+document.getElementById('output').textContent = out;
+</script>
+</body></html>
